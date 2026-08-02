@@ -1,0 +1,29 @@
+sample:
+  name: ZephyrDB example application
+
+common:
+  tags:
+    - zephyrdb
+    - example
+  integration_platforms:
+    - native_sim
+
+tests:
+  zephyrdb.example:
+    harness: console
+    harness_config:
+      type: multi_line
+      # Each line is printed only on the success path of the feature it
+      # covers. The demos log failures and continue, so asserting on the
+      # final "ready" line alone would prove nothing.
+      regex:
+        # Not asserting the seeded value: it reflects whatever the previous
+        # run left behind. The post-reset value is always the default.
+        - "cfg: factory reset restored mode=normal"
+        - "ts: reverse cursor returned newest first"
+        - "ts: resumed from watermark"
+        - "doc: exported .* bytes of FlatBuffer"
+        - "zephyrdb-example: ready"
+    platform_allow:
+      - native_sim
+    timeout: 30

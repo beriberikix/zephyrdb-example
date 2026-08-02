@@ -1,5 +1,7 @@
 # ZephyrDB Example
 
+[![build](https://img.shields.io/github/actions/workflow/status/beriberikix/zephyrdb-example/build.yml?branch=main&label=build)](https://github.com/beriberikix/zephyrdb-example/actions/workflows/build.yml)
+
 A standalone Zephyr application demonstrating
 [ZephyrDB](https://github.com/beriberikix/zephyrdb) — an embedded multi-model
 database for Zephyr RTOS.
@@ -7,12 +9,23 @@ database for Zephyr RTOS.
 This example exercises ZephyrDB features on `native_sim`:
 
 - **KV** — set, get, delete, and iterate keys (ZMS backend)
+- **Product parameters** — a defaults table seeded by `zdb_init()`, changed at
+  runtime through the string API, then put back with a factory reset
+  (`zdb_kv_reset_namespace`)
 - **Time-series** — append, flush, and aggregate query (LittleFS backend)
-- **Document** — create, set fields, save, and delete (LittleFS backend)
-- **Eventing** — callback listeners and zbus channel reads for KV, TS, and DOC events
-- **FlatBuffers** — stats export via the FlatCC runtime
+- **Newest-first reads** — a descending cursor for "what happened most
+  recently" without walking the whole stream
+- **Resumable draining** — a consumed watermark, so a restart picks up where
+  the last run stopped instead of resending everything
+- **Document** — create, set fields, save, delete, and export as a FlatBuffer
+  (LittleFS backend)
+- **Eventing** — callback listeners for KV, TS, and DOC, plus zbus channel reads
 - **Shell** — interactive `zdb health` and `zdb stats` commands
 - **Health & Stats** — query, export, validate, and reset statistics
+
+Timestamps continue where the previous run stopped: the next base is kept in
+KV, because uptime restarts at zero on every boot and a device without a
+real-time clock has to solve that somehow.
 
 A `boards/native_sim.overlay` adds a 256 KB LittleFS partition on the
 simulated flash and an fstab automount at `/lfs`, enabling the TS and DOC
@@ -25,8 +38,9 @@ backends without any manual mount step.
 - [uv](https://docs.astral.sh/uv/) for Python environment management
 - A Linux host (the `native_sim` board does not build on macOS or Windows)
 
-Dependencies are pinned in `west.yml` (Zephyr v4.4.1 plus fixed zephyrdb and
-flatcc-zephyr revisions) so builds are reproducible; update the pins
+Dependencies are pinned in `west.yml`: Zephyr v4.4.1, ZephyrDB
+[v0.5.0](https://github.com/beriberikix/zephyrdb/releases/tag/v0.5.0), and a
+fixed flatcc-zephyr revision, so builds are reproducible. Update the pins
 deliberately when moving to newer releases.
 
 ## Setup
@@ -54,6 +68,12 @@ west build -b native_sim -p
 ./build/zephyr/zephyr.exe
 ```
 
+Or build and check its output the way CI does:
+
+```bash
+python3 "$ZEPHYR_BASE/scripts/twister" -T . -p native_sim -v --inline-logs
+```
+
 After the demo output finishes, the app enters an interactive shell. Try:
 
 ```
@@ -67,8 +87,9 @@ zdb stats
 .
 ├── boards/
 │   └── native_sim.overlay  # Flash partition + LittleFS fstab automount
-├── CMakeLists.txt           # Zephyr app build config + flatcc-zephyr module
+├── CMakeLists.txt           # Zephyr app build config
 ├── prj.conf                 # Kconfig: KV, TS, DOC, FlatBuffers, eventing, shell
+├── sample.yaml              # Twister console harness used by CI
 ├── src/
 │   └── main.c               # Demo application
 ├── west.yml                 # West manifest (zephyr, zephyrdb, flatcc-zephyr)
