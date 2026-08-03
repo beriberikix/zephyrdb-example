@@ -18,7 +18,7 @@ manifest:
 
     - name: zephyrdb
       remote: beriberikix
-      revision: v0.5.0
+      revision: v0.6.0
       path: modules/lib/zephyrdb
 
     - name: flatcc-zephyr
