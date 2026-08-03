@@ -21,6 +21,7 @@ static struct zms_fs g_zms;
 static const char *kv_event_type_str(zdb_event_type_t type);
 static const char *ts_event_type_str(zdb_ts_event_type_t type);
 static const char *doc_event_type_str(zdb_doc_event_type_t type);
+static const char *core_event_type_str(zdb_core_event_type_t type);
 
 static void kv_listener_notify(const zdb_kv_event_t *event, void *user_ctx)
 {
@@ -82,6 +83,30 @@ static const zdb_doc_event_listener_t g_doc_listeners[] = {
 };
 
 /*
+ * Instance events are not tied to a key, stream or document. Health is the
+ * interesting one on a device: it changes when stored data turns out to be
+ * damaged, and without this you would only find out by polling zdb_health().
+ */
+static void core_listener_notify(const zdb_core_event_t *event, void *user_ctx)
+{
+	ARG_UNUSED(user_ctx);
+	if (event == NULL) {
+		return;
+	}
+
+	printk("listener[core]: type=%s health=%s prev=%s status=%d\n",
+	       core_event_type_str(event->type), zdb_health_str(event->health),
+	       zdb_health_str(event->prev_health), (int)event->status);
+}
+
+static const zdb_core_event_listener_t g_core_listeners[] = {
+	{
+		.notify = core_listener_notify,
+		.user_ctx = NULL,
+	},
+};
+
+/*
  * Product parameters seeded by zdb_init(). Keys already present keep their
  * stored value, so this both initializes a blank device and merges in entries
  * added by a later firmware version.
@@ -116,6 +141,8 @@ static zdb_cfg_t g_cfg = {
 	.ts_event_listener_count = ARRAY_SIZE(g_ts_listeners),
 	.doc_event_listeners = g_doc_listeners,
 	.doc_event_listener_count = ARRAY_SIZE(g_doc_listeners),
+	.core_event_listeners = g_core_listeners,
+	.core_event_listener_count = ARRAY_SIZE(g_core_listeners),
 };
 
 ZDB_DEFINE_STATIC(g_db, g_cfg);
@@ -127,6 +154,8 @@ static const char *kv_event_type_str(zdb_event_type_t type)
 		return "SET";
 	case ZDB_EVENT_KV_DELETE:
 		return "DELETE";
+	case ZDB_EVENT_KV_INDEX_FULL:
+		return "INDEX_FULL";
 	default:
 		return "UNKNOWN";
 	}
@@ -141,6 +170,10 @@ static const char *ts_event_type_str(zdb_ts_event_type_t type)
 		return "FLUSH";
 	case ZDB_TS_EVENT_RECOVER:
 		return "RECOVER";
+	case ZDB_TS_EVENT_ROLLOVER:
+		return "ROLLOVER";
+	case ZDB_TS_EVENT_WATERMARK:
+		return "WATERMARK";
 	default:
 		return "UNKNOWN";
 	}
@@ -155,6 +188,20 @@ static const char *doc_event_type_str(zdb_doc_event_type_t type)
 		return "SAVE";
 	case ZDB_DOC_EVENT_DELETE:
 		return "DELETE";
+	default:
+		return "UNKNOWN";
+	}
+}
+
+static const char *core_event_type_str(zdb_core_event_type_t type)
+{
+	switch (type) {
+	case ZDB_CORE_EVENT_INIT:
+		return "INIT";
+	case ZDB_CORE_EVENT_DEINIT:
+		return "DEINIT";
+	case ZDB_CORE_EVENT_HEALTH:
+		return "HEALTH";
 	default:
 		return "UNKNOWN";
 	}
@@ -237,8 +284,8 @@ static void print_health_and_stats(const char *label)
 	health = zdb_health(&g_db);
 	zdb_ts_stats_get(&g_db, &stats);
 
-	printk("%s: health=%d recover_runs=%u recover_failures=%u crc_failures=%u corrupt=%u\n",
-	       label, (int)health, (unsigned int)stats.recover_runs,
+	printk("%s: health=%s recover_runs=%u recover_failures=%u crc_failures=%u corrupt=%u\n",
+	       label, zdb_health_str(health), (unsigned int)stats.recover_runs,
 	       (unsigned int)stats.recover_failures, (unsigned int)stats.crc_failures,
 	       (unsigned int)stats.corrupt_records);
 
@@ -525,7 +572,7 @@ static zdb_status_t run_ts_demo(void)
 		uint64_t mark = 0U;
 		zdb_ts_window_t pending = window;
 		zdb_cursor_t cursor;
-		zdb_bytes_t record;
+		zdb_ts_sample_i64_t sample;
 		unsigned int remaining = 0U;
 
 		rc = zdb_ts_watermark_set(&stream, processed_through);
@@ -547,7 +594,12 @@ static zdb_status_t run_ts_demo(void)
 			goto out_close;
 		}
 
-		while (zdb_cursor_next(&cursor, &record) == ZDB_OK) {
+		/*
+		 * Decode through the typed accessor rather than reading raw
+		 * record bytes: the on-disk record layout depends on build
+		 * options such as CONFIG_ZDB_TS_DELTA_ENCODING.
+		 */
+		while (zdb_ts_cursor_next_sample(&cursor, &sample) == ZDB_OK) {
 			remaining++;
 		}
 		(void)zdb_cursor_close(&cursor);
