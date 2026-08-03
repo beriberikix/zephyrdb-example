@@ -20,7 +20,7 @@ This example exercises ZephyrDB features on `native_sim`:
 - **Document** — create, set fields, save, delete, and export as a FlatBuffer
   (LittleFS backend)
 - **Eventing** — callback listeners for KV, TS, and DOC, plus zbus channel reads
-- **Shell** — interactive `zdb health` and `zdb stats` commands
+- **Shell** — the interactive `zdb` command tree over all three models
 - **Health & Stats** — query, export, validate, and reset statistics
 
 Timestamps continue where the previous run stopped: the next base is kept in
@@ -39,7 +39,7 @@ backends without any manual mount step.
 - A Linux host (the `native_sim` board does not build on macOS or Windows)
 
 Dependencies are pinned in `west.yml`: Zephyr v4.4.1, ZephyrDB
-[v0.5.0](https://github.com/beriberikix/zephyrdb/releases/tag/v0.5.0), and a
+[v0.6.0](https://github.com/beriberikix/zephyrdb/releases/tag/v0.6.0), and a
 fixed flatcc-zephyr revision, so builds are reproducible. Update the pins
 deliberately when moving to newer releases.
 
@@ -77,9 +77,17 @@ python3 "$ZEPHYR_BASE/scripts/twister" -T . -p native_sim -v --inline-logs
 After the demo output finishes, the app enters an interactive shell. Try:
 
 ```
+zdb info
 zdb health
-zdb stats
+zdb kv list demo
+zdb ts read metrics
+zdb doc get users u100
 ```
+
+`zdb info` reports the enabled models, the active backends, and the bounds
+this build was compiled with. Every subtree also responds to `-h`, and
+`<TAB>` completes each command's keywords. The full command reference is the
+[Shell Guide](https://github.com/beriberikix/zephyrdb/blob/main/docs/shell.md).
 
 ## Project Structure
 
