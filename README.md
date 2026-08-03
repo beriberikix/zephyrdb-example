@@ -19,7 +19,8 @@ This example exercises ZephyrDB features on `native_sim`:
   the last run stopped instead of resending everything
 - **Document** — create, set fields, save, delete, and export as a FlatBuffer
   (LittleFS backend)
-- **Eventing** — callback listeners for KV, TS, and DOC, plus zbus channel reads
+- **Eventing** — callback listeners for KV, TS, DOC and instance-level events
+  (lifecycle and health), plus zbus channel reads
 - **Shell** — the interactive `zdb` command tree over all three models
 - **Health & Stats** — query, export, validate, and reset statistics
 
@@ -39,7 +40,7 @@ backends without any manual mount step.
 - A Linux host (the `native_sim` board does not build on macOS or Windows)
 
 Dependencies are pinned in `west.yml`: Zephyr v4.4.1, ZephyrDB
-[v0.6.0](https://github.com/beriberikix/zephyrdb/releases/tag/v0.6.0), and a
+[v0.7.0](https://github.com/beriberikix/zephyrdb/releases/tag/v0.7.0), and a
 fixed flatcc-zephyr revision, so builds are reproducible. Update the pins
 deliberately when moving to newer releases.
 
