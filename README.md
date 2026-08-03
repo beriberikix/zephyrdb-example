@@ -81,7 +81,14 @@ zdb info
 zdb health
 zdb kv list demo
 zdb ts read metrics
-zdb doc get users u100
+```
+
+The document demo deletes `users/u100` on its way out, so make one to poke at:
+
+```
+zdb doc create users u200
+zdb doc set str users u200 name ada
+zdb doc get users u200
 ```
 
 `zdb info` reports the enabled models, the active backends, and the bounds

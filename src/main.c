@@ -666,7 +666,7 @@ int main(void)
 
 	zdb_shell_register(&g_db);
 	printk("zephyrdb-example: ready. Try: zdb info, zdb kv list demo, "
-	       "zdb ts read metrics, zdb doc get users u100\n");
+	       "zdb ts read metrics, zdb doc create users u200\n");
 
 	while (1) {
 		k_sleep(K_SECONDS(1));
