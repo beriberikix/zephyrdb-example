@@ -40,7 +40,7 @@ backends without any manual mount step.
 - A Linux host (the `native_sim` board does not build on macOS or Windows)
 
 Dependencies are pinned in `west.yml`: Zephyr v4.4.3, ZephyrDB
-[v0.7.0](https://github.com/beriberikix/zephyrdb/releases/tag/v0.7.0), and a
+[v0.7.1](https://github.com/beriberikix/zephyrdb/releases/tag/v0.7.1), and a
 fixed flatcc-zephyr revision, so builds are reproducible. Update the pins
 deliberately when moving to newer releases.
 
