@@ -40,9 +40,15 @@ backends without any manual mount step.
 - A Linux host (the `native_sim` board does not build on macOS or Windows)
 
 Dependencies are pinned in `west.yml`: Zephyr v4.4.3, ZephyrDB
-[v0.7.1](https://github.com/beriberikix/zephyrdb/releases/tag/v0.7.1), and a
+[v0.8.0](https://github.com/beriberikix/zephyrdb/releases/tag/v0.8.0), and a
 fixed flatcc-zephyr revision, so builds are reproducible. Update the pins
 deliberately when moving to newer releases.
+
+The example also builds on Zephyr v4.5.1, which needs CMake 3.28 or newer: set
+the `zephyr` revision in `west.yml` and run `west update`. CI runs both
+versions. See ZephyrDB's
+[Zephyr compatibility guide](https://github.com/beriberikix/zephyrdb/blob/main/docs/compatibility.md)
+for every supported release.
 
 ## Setup
 
